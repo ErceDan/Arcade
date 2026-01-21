@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Neon Asteroids</title>
+    <style>
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: monospace;
+      }
+      canvas {
+        border: 2px solid #0f0;
+        box-shadow: 0 0 20px #0f0;
+      }
+      #ui {
+        position: absolute;
+        top: 10px;
+        color: #0f0;
+        font-size: 24px;
+      }
+      #gameOverOverlay {
+        display: none; /* Oculto por defecto */
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 20, 0, 0.95);
+        border: 2px solid #0f0;
+        padding: 40px;
+        text-align: center;
+        box-shadow: 0 0 50px #0f0;
+        z-index: 100;
+        min-width: 300px;
+      }
+      #gameOverOverlay h1 {
+        margin: 0 0 20px 0;
+        font-size: 40px;
+        text-shadow: 0 0 10px #0f0;
+      }
+      #gameOverOverlay p {
+        font-size: 24px;
+        color: #fff;
+      }
+      #gameOverOverlay .blink {
+        animation: blink 1s infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gameOverOverlay">
+      <h1 id="goTitle">GAME OVER</h1>
+      <p>SCORE: <span id="goScore">0</span></p>
+      <p class="blink" style="margin-top: 30px; font-size: 16px; color: #0a0">
+        SAVING SCORE...
+      </p>
+    </div>
+    <div id="ui">SCORE: <span id="score">0</span></div>
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let score = 0;
+      let ship = { x: 300, y: 300, a: 0, r: 10 };
+      let asteroids = [];
+      let bullets = [];
+      let keys = {};
+      let gameOver = false;
+      let gameStarted = false;
+
+      // Generar asteroides
+      for (let i = 0; i < 5; i++) spawnAsteroid();
+
+      function spawnAsteroid() {
+        let x, y, dist;
+        // Intentar encontrar una posición lejos de la nave (centro)
+        do {
+          x = Math.random() * canvas.width;
+          y = Math.random() * canvas.height;
+          dist = Math.hypot(x - 300, y - 300); // Distancia al centro (300,300)
+        } while (dist < 100); // Repetir si está a menos de 100px
+
+        asteroids.push({
+          x: x,
+          y: y,
+          r: 20 + Math.random() * 20,
+          dx: (Math.random() - 0.5) * 2,
+          dy: (Math.random() - 0.5) * 2,
+        });
+      }
+
+      function update() {
+        if (gameOver || !gameStarted) return;
+        // Nave (rotar y mover)
+        if (keys["ArrowLeft"]) ship.a -= 0.1;
+        if (keys["ArrowRight"]) ship.a += 0.1;
+        if (keys["ArrowUp"]) {
+          ship.x += Math.cos(ship.a) * 3;
+          ship.y += Math.sin(ship.a) * 3;
+        }
+
+        // Pantalla infinita nave
+        if (ship.x < 0) ship.x = canvas.width;
+        if (ship.x > canvas.width) ship.x = 0;
+        if (ship.y < 0) ship.y = canvas.height;
+        if (ship.y > canvas.height) ship.y = 0;
+
+        // Balas
+        bullets.forEach((b, i) => {
+          b.x += b.dx;
+          b.y += b.dy;
+          if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height)
+            bullets.splice(i, 1);
+        });
+
+        // Asteroides
+        asteroids.forEach((a, i) => {
+          a.x += a.dx;
+          a.y += a.dy;
+
+          // Pantalla infinita asteroide
+          if (a.x < 0) a.x = canvas.width;
+          if (a.x > canvas.width) a.x = 0;
+          if (a.y < 0) a.y = canvas.height;
+          if (a.y > canvas.height) a.y = 0;
+
+          // Colisión Nave-Asteroide
+          let dist = Math.hypot(ship.x - a.x, ship.y - a.y);
+          if (dist < ship.r + a.r) endGame();
+
+          // Colisión Bala-Asteroide
+          bullets.forEach((b, j) => {
+            let distB = Math.hypot(b.x - a.x, b.y - a.y);
+            if (distB < a.r) {
+              score += 100;
+              document.getElementById("score").innerText = score;
+              asteroids.splice(i, 1);
+              bullets.splice(j, 1);
+              spawnAsteroid(); // Respawn
+              // Dividir si es grande (opcional)
+            }
+          });
+        });
+      }
+
+      function draw() {
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Nave
+        ctx.strokeStyle = "#0f0";
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = "#0f0";
+        ctx.beginPath();
+        ctx.moveTo(
+          // Punta
+          ship.x + ship.r * Math.cos(ship.a),
+          ship.y + ship.r * Math.sin(ship.a)
+        );
+        ctx.lineTo(
+          // Atrás izq
+          ship.x + ship.r * Math.cos(ship.a + 2.6),
+          ship.y + ship.r * Math.sin(ship.a + 2.6)
+        );
+        ctx.lineTo(
+          // Atrás der
+          ship.x + ship.r * Math.cos(ship.a - 2.6),
+          ship.y + ship.r * Math.sin(ship.a - 2.6)
+        );
+        ctx.closePath();
+        ctx.stroke();
+
+        // Asteroides
+        ctx.strokeStyle = "#f0f";
+        ctx.shadowColor = "#f0f";
+        asteroids.forEach((a) => {
+          ctx.beginPath();
+          ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Balas
+        ctx.fillStyle = "#fff";
+        bullets.forEach((b) => {
+          ctx.fillRect(b.x, b.y, 2, 2);
+        });
+        if (!gameStarted && !gameOver) {
+          ctx.fillStyle = "#fff";
+          ctx.font = "20px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "PRESS SPACE TO START",
+            canvas.width / 2,
+            canvas.height / 2
+          );
+        }
+      }
+
+      function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      function endGame(win) {
+        if (gameOver) return;
+        gameOver = true;
+        // Overlay Logic
+        const overlay = document.getElementById("gameOverOverlay");
+        const scoreSpan = document.getElementById("goScore");
+
+        scoreSpan.innerText = score;
+        overlay.style.display = "block";
+
+        fetch("../../index.php?accion=api-puntuacion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ puntos: score, juego_id: 10 }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            setTimeout(() => {
+              if (window.top) window.top.location.reload();
+            }, 2000);
+          })
+          .catch((err) => console.error(err));
+      }
+
+      document.addEventListener("keydown", (e) => {
+        e.preventDefault();
+        keys[e.key] = true;
+
+        if (e.key === " ") {
+          if (!gameStarted) {
+            gameStarted = true;
+          } else {
+            bullets.push({
+              x: ship.x,
+              y: ship.y,
+              dx: Math.cos(ship.a) * 5,
+              dy: Math.sin(ship.a) * 5,
+            });
+          }
+        }
+      });
+      document.addEventListener("keyup", (e) => (keys[e.key] = false));
+
+      loop();
+    </script>
+  </body>
+</html>

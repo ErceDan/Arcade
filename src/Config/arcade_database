@@ -1,0 +1,61 @@
+CREATE DATABASE IF NOT EXISTS arcade;
+USE arcade;
+
+-- Limpieza previa (Orden inverso por las Foreign Keys)
+DROP TABLE IF EXISTS puntuaciones;
+DROP TABLE IF EXISTS favoritos;
+DROP TABLE IF EXISTS juegos;
+DROP TABLE IF EXISTS usuarios;
+
+-- 1. Crear tabla de usuarios
+CREATE TABLE usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    avatar VARCHAR(100) COMMENT 'Ruta al fichero subido',
+    rol ENUM('admin', 'jugador') NOT NULL DEFAULT 'jugador'
+);
+
+-- 2. Crear tabla de juegos
+CREATE TABLE juegos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    titulo VARCHAR(100) NOT NULL,
+    descripcion TEXT,
+    ruta_juego VARCHAR(100) NOT NULL COMMENT 'Carpeta donde está el index.html',
+    imagen VARCHAR(100) COMMENT 'Carátula'
+);
+
+-- 3. Crear tabla de favoritos
+CREATE TABLE favoritos (
+    usuario_id INT NOT NULL,
+    juego_id INT NOT NULL,
+    PRIMARY KEY (usuario_id, juego_id),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (juego_id) REFERENCES juegos(id) ON DELETE CASCADE
+);
+
+-- 4. Crear tabla de puntuaciones
+CREATE TABLE puntuaciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    juego_id INT NOT NULL,
+    puntos INT NOT NULL,
+    fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+    FOREIGN KEY (juego_id) REFERENCES juegos(id) ON DELETE CASCADE
+);
+
+-- DATOS INICIALES
+
+-- Juegos (IDs forzados para coincidir con el JS)
+INSERT INTO `juegos` (`id`, `titulo`, `descripcion`, `ruta_juego`, `imagen`) VALUES
+(1, 'Neon Tetris', 'Un buen tetris como dios manda.', 'neon_tetris', NULL),
+(2, 'Neon Pac-Man', 'Come los puntos y huye de los fantasmas cibernéticos.', 'neon_pacman', NULL),
+(3, 'Neon Snake', 'La serpiente clásica. Come y crece sin chocar.', 'neon_snake', NULL),
+(4, 'Neon Arkanoid', 'Rompe los ladrillos de neón. No dejes caer la bola.', 'neon_arkanoid', NULL),
+(5, 'Neon Pong', 'El origen de todo. Vence a la IA en este duelo de reflejos.', 'neon_pong', NULL),
+(6, 'Neon Invaders', 'Ellos vienen del espacio. Tú tienes un láser.', 'neon_invaders', NULL),
+(7, 'Neon Tron', 'Motos de luz a velocidad terminal. No te choques.', 'neon_tron', NULL),
+(8, 'Neon Flappy', 'Salta, esquiva y no toques los tubos.', 'neon_flappy', NULL),
+(9, 'Neon Simon', 'Repite la secuencia. Entrena tu memoria cibernética.', 'neon_simon', NULL),
+(10, 'Neon Asteroids', 'Navega por el campo de asteroides y destrúyelos.', 'neon_asteroids', NULL);

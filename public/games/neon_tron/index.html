@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Neon Tron</title>
+    <style>
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: monospace;
+      }
+      canvas {
+        border: 2px solid #0f0;
+        box-shadow: 0 0 20px #0f0;
+      }
+      #ui {
+        position: absolute;
+        top: 10px;
+        color: #0f0;
+        font-size: 24px;
+      }
+      #gameOverOverlay {
+        display: none; /* Oculto por defecto */
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 20, 0, 0.95);
+        border: 2px solid #0f0;
+        padding: 40px;
+        text-align: center;
+        box-shadow: 0 0 50px #0f0;
+        z-index: 100;
+        min-width: 300px;
+      }
+      #gameOverOverlay h1 {
+        margin: 0 0 20px 0;
+        font-size: 40px;
+        text-shadow: 0 0 10px #0f0;
+      }
+      #gameOverOverlay p {
+        font-size: 24px;
+        color: #fff;
+      }
+      #gameOverOverlay .blink {
+        animation: blink 1s infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gameOverOverlay">
+      <h1 id="goTitle">GAME OVER</h1>
+      <p>SCORE: <span id="goScore">0</span></p>
+      <p class="blink" style="margin-top: 30px; font-size: 16px; color: #0a0">
+        SAVING SCORE...
+      </p>
+    </div>
+    <div id="ui">SCORE: <span id="score">0</span></div>
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const GRID = 10;
+      let score = 0;
+      let gameOver = false;
+      let gameStarted = false; // Nuevo estado
+
+      // Jugador (Azul) - Empieza a la izquierda, moviéndose hacia arriba
+      let p1 = { x: 100, y: 300, dx: 0, dy: -GRID, color: "#0ff", trail: [] };
+
+      // IA (Rojo) - Empieza a la derecha, moviéndose hacia abajo
+      let p2 = { x: 500, y: 300, dx: 0, dy: GRID, color: "#f00", trail: [] };
+
+      // Mapa de colisiones
+      let gridMap = Array(600 / GRID)
+        .fill()
+        .map(() => Array(600 / GRID).fill(0));
+
+      function update() {
+        if (gameOver || !gameStarted) return;
+
+        [p1, p2].forEach((p, i) => {
+          p.x += p.dx;
+          p.y += p.dy;
+
+          // Colisión bordes
+          if (
+            p.x < 0 ||
+            p.x >= canvas.width ||
+            p.y < 0 ||
+            p.y >= canvas.height
+          ) {
+            endGame(i === 1);
+            return;
+          }
+
+          // Colisión estelas
+          let gx = Math.floor(p.x / GRID);
+          let gy = Math.floor(p.y / GRID);
+
+          // Verificación extra de límites para el array
+          if (gridMap[gy] && gridMap[gy][gx] === 1) {
+            endGame(i === 1);
+            return;
+          }
+
+          if (gridMap[gy]) gridMap[gy][gx] = 1;
+          p.trail.push({ x: p.x, y: p.y });
+        });
+
+        // IA Mejorada (Evita suicidios básicos)
+        moveAI();
+
+        score += 10;
+        document.getElementById("score").innerText = score;
+      }
+
+      function moveAI() {
+        let nextX = p2.x + p2.dx;
+        let nextY = p2.y + p2.dy;
+        let gx = Math.floor(nextX / GRID);
+        let gy = Math.floor(nextY / GRID);
+
+        // Si el siguiente paso es muerte (pared o estela)
+        if (
+          nextX < 0 ||
+          nextX >= canvas.width ||
+          nextY < 0 ||
+          nextY >= canvas.height ||
+          (gridMap[gy] && gridMap[gy][gx] === 1)
+        ) {
+          // Intentar girar
+          // Si iba vertical, prueba horizontal
+          if (p2.dx === 0) {
+            // Prueba derecha
+            if (canMoveTo(p2.x + GRID, p2.y)) {
+              p2.dx = GRID;
+              p2.dy = 0;
+            }
+            // Si no, prueba izquierda
+            else if (canMoveTo(p2.x - GRID, p2.y)) {
+              p2.dx = -GRID;
+              p2.dy = 0;
+            }
+          }
+          // Si iba horizontal, prueba vertical
+          else {
+            // Prueba abajo
+            if (canMoveTo(p2.x, p2.y + GRID)) {
+              p2.dx = 0;
+              p2.dy = GRID;
+            }
+            // Si no, prueba arriba
+            else if (canMoveTo(p2.x, p2.y - GRID)) {
+              p2.dx = 0;
+              p2.dy = -GRID;
+            }
+          }
+        }
+        // Pequeña probabilidad de giro aleatorio para que no sea un robot perfecto
+        else if (Math.random() < 0.05) {
+          if (p2.dx === 0) {
+            // Iba vertical
+            p2.dx = Math.random() > 0.5 ? GRID : -GRID;
+            p2.dy = 0;
+          } else {
+            // Iba horizontal
+            p2.dx = 0;
+            p2.dy = Math.random() > 0.5 ? GRID : -GRID;
+          }
+        }
+      }
+
+      function canMoveTo(x, y) {
+        let gx = Math.floor(x / GRID);
+        let gy = Math.floor(y / GRID);
+        return (
+          x >= 0 &&
+          x < canvas.width &&
+          y >= 0 &&
+          y < canvas.height &&
+          (!gridMap[gy] || gridMap[gy][gx] === 0)
+        );
+      }
+
+      function draw() {
+        // Dibujamos todo de nuevo en cada frame para poder mostrar el texto de Start
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Dibujar estelas acumuladas
+        [p1, p2].forEach((p) => {
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = p.color;
+          p.trail.forEach((t) => ctx.fillRect(t.x, t.y, GRID - 1, GRID - 1));
+          // Dibujar cabeza actual
+          ctx.fillRect(p.x, p.y, GRID - 1, GRID - 1);
+        });
+
+        if (!gameStarted && !gameOver) {
+          ctx.fillStyle = "#fff";
+          ctx.font = "20px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "PRESS ARROW KEYS TO START",
+            canvas.width / 2,
+            canvas.height / 2
+          );
+        }
+      }
+
+      function loop() {
+        update();
+        draw();
+        if (!gameOver) setTimeout(() => requestAnimationFrame(loop), 50);
+      }
+
+      function endGame(win) {
+        if (gameOver) return;
+        gameOver = true;
+        if (win) score += 1000;
+
+        // Overlay Logic
+        const overlay = document.getElementById("gameOverOverlay");
+        const title = document.getElementById("goTitle");
+        const scoreSpan = document.getElementById("goScore");
+
+        title.innerText = win ? "YOU WIN!" : "CRASHED!";
+        title.style.color = win ? "#0f0" : "#f00";
+        scoreSpan.innerText = score;
+        overlay.style.display = "block";
+
+        fetch("../../index.php?accion=api-puntuacion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ puntos: score, juego_id: 7 }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            setTimeout(() => {
+              if (window.top) window.top.location.reload();
+            }, 2000);
+          })
+          .catch((err) => console.error(err));
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if ([37, 38, 39, 40].includes(e.keyCode)) e.preventDefault();
+
+        if (!gameStarted && !gameOver) {
+          gameStarted = true;
+          // Asignar dirección inicial según la tecla pulsada
+          if (e.key === "ArrowUp") {
+            p1.dx = 0;
+            p1.dy = -GRID;
+          } else if (e.key === "ArrowDown") {
+            p1.dx = 0;
+            p1.dy = GRID;
+          } else if (e.key === "ArrowLeft") {
+            p1.dx = -GRID;
+            p1.dy = 0;
+          } else if (e.key === "ArrowRight") {
+            p1.dx = GRID;
+            p1.dy = 0;
+          }
+          return;
+        }
+
+        if (e.key === "ArrowUp" && p1.dy === 0) {
+          p1.dx = 0;
+          p1.dy = -GRID;
+        }
+        if (e.key === "ArrowDown" && p1.dy === 0) {
+          p1.dx = 0;
+          p1.dy = GRID;
+        }
+        if (e.key === "ArrowLeft" && p1.dx === 0) {
+          p1.dx = -GRID;
+          p1.dy = 0;
+        }
+        if (e.key === "ArrowRight" && p1.dx === 0) {
+          p1.dx = GRID;
+          p1.dy = 0;
+        }
+      });
+
+      loop();
+    </script>
+  </body>
+</html>

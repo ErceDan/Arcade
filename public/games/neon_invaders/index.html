@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Neon Invaders</title>
+    <style>
+      body {
+        margin: 0;
+        background: #000;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: monospace;
+      }
+      canvas {
+        border: 2px solid #0f0;
+        box-shadow: 0 0 20px #0f0;
+      }
+      #ui {
+        position: absolute;
+        top: 10px;
+        color: #0f0;
+        font-size: 24px;
+      }
+      #gameOverOverlay {
+        display: none; /* Oculto por defecto */
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 20, 0, 0.95);
+        border: 2px solid #0f0;
+        padding: 40px;
+        text-align: center;
+        box-shadow: 0 0 50px #0f0;
+        z-index: 100;
+        min-width: 300px;
+      }
+      #gameOverOverlay h1 {
+        margin: 0 0 20px 0;
+        font-size: 40px;
+        text-shadow: 0 0 10px #0f0;
+      }
+      #gameOverOverlay p {
+        font-size: 24px;
+        color: #fff;
+      }
+      #gameOverOverlay .blink {
+        animation: blink 1s infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gameOverOverlay">
+      <h1 id="goTitle">GAME OVER</h1>
+      <p>SCORE: <span id="goScore">0</span></p>
+      <p class="blink" style="margin-top: 30px; font-size: 16px; color: #0a0">
+        SAVING SCORE...
+      </p>
+    </div>
+    <div id="ui">SCORE: <span id="score">0</span></div>
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let score = 0;
+      let gameOver = false;
+      let gameStarted = false;
+
+      // Jugador
+      const player = {
+        x: 280,
+        y: 550,
+        w: 40,
+        h: 20,
+        color: "#0f0",
+        dx: 0,
+        speed: 5,
+      };
+
+      // Balas
+      let bullets = [];
+
+      // Enemigos
+      let enemies = [];
+      const enemyRows = 4;
+      const enemyCols = 8;
+      let enemyDir = 1; // 1 derecha, -1 izquierda
+      let enemySpeed = 1;
+
+      // Inicializar enemigos
+      for (let r = 0; r < enemyRows; r++) {
+        for (let c = 0; c < enemyCols; c++) {
+          enemies.push({
+            x: 50 + c * 60,
+            y: 50 + r * 40,
+            w: 30,
+            h: 20,
+            color: r % 2 === 0 ? "#f0f" : "#0ff",
+            alive: true,
+          });
+        }
+      }
+
+      function drawRect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = color;
+        ctx.fillRect(x, y, w, h);
+        ctx.shadowBlur = 0;
+      }
+
+      function update() {
+        if (gameOver || !gameStarted) return;
+
+        // Mover jugador
+        player.x += player.dx;
+        if (player.x < 0) player.x = 0;
+        if (player.x + player.w > canvas.width)
+          player.x = canvas.width - player.w;
+
+        // Mover balas
+        bullets.forEach((b, index) => {
+          b.y -= 7;
+          if (b.y < 0) bullets.splice(index, 1);
+        });
+
+        // Mover enemigos
+        let hitWall = false;
+        enemies.forEach((e) => {
+          if (!e.alive) return;
+          e.x += enemySpeed * enemyDir;
+          if (e.x + e.w > canvas.width || e.x < 0) hitWall = true;
+        });
+
+        if (hitWall) {
+          enemyDir *= -1;
+          enemies.forEach((e) => (e.y += 20)); // Bajar
+        }
+
+        // Colisiones Bala-Enemigo
+        bullets.forEach((b, bIdx) => {
+          enemies.forEach((e) => {
+            if (
+              e.alive &&
+              b.x < e.x + e.w &&
+              b.x + b.w > e.x &&
+              b.y < e.y + e.h &&
+              b.y + b.h > e.y
+            ) {
+              e.alive = false;
+              bullets.splice(bIdx, 1);
+              score += 100;
+              document.getElementById("score").innerText = score;
+              enemySpeed += 0.05; // Aumentar dificultad
+            }
+          });
+        });
+
+        // Game Over (Enemigos llegan abajo)
+        if (enemies.some((e) => e.alive && e.y + e.h >= player.y)) {
+          endGame(false);
+        }
+
+        // Win (Todos muertos)
+        if (enemies.every((e) => !e.alive)) {
+          endGame(true);
+        }
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Jugador
+        drawRect(player.x, player.y, player.w, player.h, player.color);
+
+        // Balas
+        bullets.forEach((b) => drawRect(b.x, b.y, b.w, b.h, "#fff"));
+
+        // Enemigos
+        enemies.forEach((e) => {
+          if (e.alive) drawRect(e.x, e.y, e.w, e.h, e.color);
+        });
+
+        if (!gameStarted && !gameOver) {
+          ctx.fillStyle = "#fff";
+          ctx.font = "20px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            "PRESS SPACE TO START",
+            canvas.width / 2,
+            canvas.height / 2
+          );
+        }
+      }
+
+      function loop() {
+        update();
+        draw();
+        if (!gameOver) requestAnimationFrame(loop);
+      }
+
+      function endGame(win) {
+        gameOver = true;
+        if (win) score += 1000;
+
+        // Overlay Logic
+        const overlay = document.getElementById("gameOverOverlay");
+        const title = document.getElementById("goTitle");
+        const scoreSpan = document.getElementById("goScore");
+
+        title.innerText = win ? "VICTORY!" : "INVASION SUCCESSFUL";
+        title.style.color = win ? "#0f0" : "#f00";
+        scoreSpan.innerText = score;
+        overlay.style.display = "block";
+
+        fetch("../../index.php?accion=api-puntuacion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ puntos: score, juego_id: 6 }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            setTimeout(() => {
+              if (window.top) window.top.location.reload();
+            }, 2000);
+          })
+          .catch((err) => console.error(err));
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") player.dx = -player.speed;
+        if (e.key === "ArrowRight") player.dx = player.speed;
+
+        if (e.key === " ") {
+          if (!gameStarted) {
+            gameStarted = true;
+          } else if (!gameOver) {
+            bullets.push({
+              x: player.x + player.w / 2 - 2,
+              y: player.y,
+              w: 4,
+              h: 10,
+            });
+          }
+        }
+      });
+
+      document.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "ArrowRight") player.dx = 0;
+      });
+
+      loop();
+    </script>
+  </body>
+</html>

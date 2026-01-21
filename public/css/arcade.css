@@ -1,0 +1,324 @@
+:root {
+  --primary-color: #0f0; /* Verde Matrix */
+  --secondary-color: #0a0; /* Verde oscuro */
+  --bg-color: #000; /* Negro */
+  --bg-card: #001100; /* Fondo tarjetas */
+  --text-color: #fff; /* Blanco */
+  --gold-color: gold; /* Dorado */
+  --error-color: #f00; /* Rojo error */
+  --font-main: "Courier New", Courier, monospace;
+  --shadow-glow: 0 0 10px var(--primary-color);
+  --border-std: 1px solid var(--primary-color);
+}
+
+/* --- RESET & BASE --- */
+body {
+  background-color: var(--bg-color);
+  color: var(--primary-color);
+  font-family: var(--font-main);
+  margin: 0;
+  padding: 20px;
+  background-image: linear-gradient(rgba(0, 20, 0, 0.9), rgba(0, 0, 0, 1));
+  min-height: 100vh;
+}
+
+a {
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: bold;
+  transition: all 0.3s;
+}
+a:hover {
+  color: var(--text-color);
+  text-shadow: var(--shadow-glow);
+}
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.landing-container {
+  text-align: center;
+  margin-top: 50px;
+}
+
+/* --- COMPONENTES COMUNES --- */
+/* Botones */
+.btn {
+  display: inline-block;
+  padding: 10px 20px;
+  background: transparent;
+  border: 2px solid var(--primary-color);
+  color: var(--primary-color);
+  font-family: var(--font-main);
+  font-weight: bold;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s;
+  text-align: center;
+}
+
+.btn:hover {
+  background-color: var(--primary-color);
+  color: var(--bg-color);
+  box-shadow: var(--shadow-glow);
+}
+
+.btn-secondary {
+  border-style: dashed;
+  font-weight: normal;
+}
+.btn-secondary:hover {
+  border-color: var(--error-color);
+  color: var(--error-color);
+  background: transparent;
+  box-shadow: none;
+}
+.btn-insert-coin {
+  font-size: 1.5em;
+  padding: 15px 30px;
+  border: 2px solid var(--primary-color);
+  color: var(--primary-color);
+  text-decoration: none;
+  font-weight: bold;
+  transition: all 0.3s;
+  display: inline-block; /* Importante para que el padding funcione */
+}
+
+.btn-insert-coin:hover {
+  background-color: var(--primary-color);
+  color: var(--bg-color);
+  box-shadow: 0 0 20px var(--primary-color);
+}
+
+/* Títulos */
+h1,
+h2,
+h3 {
+  text-shadow: var(--shadow-glow);
+  margin-bottom: 20px;
+  text-align: center;
+}
+h1 {
+  font-size: 2.5em;
+}
+
+/* Tablas (Ranking) */
+.neon-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px auto;
+  border: var(--border-std);
+}
+.neon-table th {
+  background: #003300;
+  padding: 15px;
+  text-align: left;
+  border-bottom: 2px solid var(--primary-color);
+}
+.neon-table td {
+  padding: 12px;
+  border-bottom: 1px solid #004400;
+}
+.neon-table tr:hover {
+  background-color: #002200;
+}
+
+/* --- LAYOUT --- */
+header {
+  border-bottom: 2px solid var(--primary-color);
+  padding-bottom: 20px;
+  margin-bottom: 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+nav ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 20px;
+}
+nav a {
+  padding: 5px 10px;
+  border: 1px solid transparent;
+}
+nav a:hover {
+  border-color: var(--primary-color);
+  background-color: rgba(0, 255, 0, 0.1);
+}
+footer {
+  margin-top: 50px;
+  border-top: var(--border-std);
+  padding-top: 20px;
+  text-align: center;
+  font-size: 0.8em;
+  color: var(--secondary-color);
+}
+
+/* --- VISTAS ESPECÍFICAS --- */
+
+/* Catálogo */
+.catalogo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 30px;
+}
+.game-card {
+  border: var(--border-std);
+  padding: 15px;
+  text-align: center;
+  position: relative;
+  background-color: var(--bg-card);
+  transition: transform 0.3s, box-shadow 0.3s;
+}
+.game-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 0 15px var(--primary-color);
+  border-color: var(--text-color);
+}
+.game-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-bottom: var(--border-std);
+  margin-bottom: 10px;
+}
+.btn-fav {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.7);
+  border: none;
+  font-size: 1.5em;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.btn-fav:hover {
+  transform: scale(1.2);
+}
+
+/* Auth (Login/Registro) */
+.auth-form {
+  max-width: 400px;
+  margin: 0 auto;
+  border: var(--border-std);
+  padding: 30px;
+  background: rgba(0, 20, 0, 0.8);
+}
+.auth-form input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 20px;
+  background: var(--bg-color);
+  border: var(--border-std);
+  color: var(--text-color);
+  font-family: var(--font-main);
+  box-sizing: border-box;
+}
+.auth-form input:focus {
+  outline: none;
+  box-shadow: var(--shadow-glow);
+}
+.error-box {
+  max-width: 400px;
+  margin: 0 auto 20px;
+  border: 1px solid var(--error-color);
+  color: var(--error-color);
+  padding: 15px;
+  text-align: center;
+}
+
+/* Perfil */
+.perfil-container {
+  text-align: center;
+}
+
+.avatar-img {
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  border: 4px solid var(--primary-color);
+  object-fit: cover;
+  margin-bottom: 20px;
+}
+
+/* Juego */
+.game-wrapper {
+  width: 800px;
+  height: 600px;
+  margin: 20px auto;
+  background: var(--bg-color);
+  border: 4px solid var(--primary-color);
+  box-shadow: 0 0 30px var(--primary-color);
+  position: relative;
+  overflow: hidden;
+}
+.game-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* Hall of Fame (Overrides) */
+.hof-title {
+  color: var(--gold-color);
+  text-shadow: 0 0 10px var(--gold-color);
+  border-color: var(--gold-color);
+}
+.hof-table {
+  border-color: var(--gold-color);
+  width: 80%;
+  margin: 20px auto;
+}
+.hof-table th {
+  background: #332200;
+  color: var(--gold-color);
+  border-color: var(--gold-color);
+}
+.hof-table td {
+  border-color: #443300;
+}
+.hof-pos,
+.hof-score {
+  color: var(--gold-color);
+  font-weight: bold;
+}
+
+/* --- PERFIL: FAVORITOS --- */
+.favoritos-section {
+  margin-top: 50px;
+  border-top: var(--border-std);
+  padding-top: 20px;
+  text-align: center;
+}
+
+.no-data-msg {
+  color: #666;
+  font-style: italic;
+}
+
+/* Modificadores para versión mini */
+.mini-grid {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 15px;
+}
+
+.mini-card {
+  padding: 10px;
+}
+
+.mini-card h4 {
+  margin: 5px 0;
+  font-size: 1em;
+  color: var(--primary-color);
+  text-transform: uppercase;
+}
+
+.btn-mini {
+  padding: 5px 10px;
+  font-size: 0.8em;
+  margin-top: 5px;
+}

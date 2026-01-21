@@ -1,0 +1,41 @@
+matrix_arcade/
+├── public/                  <-- Raíz web (Document Root)
+│   ├── index.php            <-- Front Controller (Router)
+│   ├── css/                 <-- Estilos (matrix.css)
+│   ├── js/                  <-- Scripts globales
+│   ├── uploads/             <-- Avatares de usuarios
+│   └── games/               <-- Aquí vivirán los juegos generados
+│       ├── matrix_rain/     <-- Juego 1
+│       │   └── index.html
+│       └── neo_jump/        <-- Juego 2
+│
+├── src/
+│   ├── Config/
+│   │   └── Database.php     <-- Conexión PDO (Singleton o inyección)
+│   │
+│   ├── Controllers/
+│   │   ├── AuthController.php      <-- Login, Registro, Logout
+│   │   ├── HomeController.php      <-- Catálogo de juegos
+│   │   ├── JuegoController.php     <-- Jugar, Marcar Favorito
+│   │   ├── PerfilController.php    <-- Subir avatar, Ver favoritos
+│   │   └── ApiController.php       <-- Recibir puntuaciones (API)
+│   │
+│   ├── Models/
+│   │   ├── Usuario.php      <-- CRUD usuarios, validar pass
+│   │   ├── Juego.php        <-- Listar juegos, obtener info
+│   │   └── Puntuacion.php   <-- Guardar puntos, obtener Ranking
+│   │
+│   └── Views/
+│       ├── layout.php       <-- Plantilla base (Header/Footer Matrix)
+│       ├── auth/
+│       │   ├── login.php
+│       │   └── registro.php
+│       ├── home/
+│       │   └── catalogo.php <-- Rejilla de juegos
+│       ├── juego/
+│       │   ├── jugar.php    <-- Iframe o div donde carga el juego
+│       │   └── ranking.php  <-- Tabla de líderes
+│       └── perfil/
+│           └── mi_perfil.php
+│
+└── .env.example             <-- Configuración de entorno (BBDD)

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Neon Simon</title>
+    <style>
+      body {
+        margin: 0;
+        background: #000;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: monospace;
+        color: #fff;
+      }
+      .game-board {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        width: 300px;
+        height: 300px;
+      }
+      .btn {
+        width: 100%;
+        height: 100%;
+        border-radius: 10px;
+        opacity: 0.5;
+        cursor: pointer;
+        transition: 0.1s;
+        border: 2px solid #fff;
+      }
+      .btn.active {
+        opacity: 1;
+        box-shadow: 0 0 30px currentColor;
+        transform: scale(0.95);
+      }
+      #green {
+        background: #0f0;
+        color: #0f0;
+      }
+      #red {
+        background: #f00;
+        color: #f00;
+      }
+      #yellow {
+        background: #ff0;
+        color: #ff0;
+      }
+      #blue {
+        background: #00f;
+        color: #00f;
+      }
+      #ui {
+        position: absolute;
+        top: 20px;
+        font-size: 30px;
+        text-align: center;
+      }
+      #gameOverOverlay {
+        display: none; /* Oculto por defecto */
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 20, 0, 0.95);
+        border: 2px solid #0f0;
+        padding: 40px;
+        text-align: center;
+        box-shadow: 0 0 50px #0f0;
+        z-index: 100;
+        min-width: 300px;
+      }
+      #gameOverOverlay h1 {
+        margin: 0 0 20px 0;
+        font-size: 40px;
+        text-shadow: 0 0 10px #0f0;
+      }
+      #gameOverOverlay p {
+        font-size: 24px;
+        color: #fff;
+      }
+      #gameOverOverlay .blink {
+        animation: blink 1s infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gameOverOverlay">
+      <h1 id="goTitle">GAME OVER</h1>
+      <p>SCORE: <span id="goScore">0</span></p>
+      <p class="blink" style="margin-top: 30px; font-size: 16px; color: #0a0">
+        SAVING SCORE...
+      </p>
+    </div>
+    <div id="ui">LEVEL: <span id="level">1</span></div>
+    <div class="game-board">
+      <div id="green" class="btn" onclick="playerClick(0)"></div>
+      <div id="red" class="btn" onclick="playerClick(1)"></div>
+      <div id="yellow" class="btn" onclick="playerClick(2)"></div>
+      <div id="blue" class="btn" onclick="playerClick(3)"></div>
+    </div>
+
+    <script>
+      let sequence = [];
+      let playerSeq = [];
+      let level = 0;
+      let buttons = document.querySelectorAll(".btn");
+      let canClick = false;
+
+      function startGame() {
+        sequence = [];
+        playerSeq = [];
+        level = 0;
+        nextRound();
+      }
+
+      function nextRound() {
+        level++;
+        document.getElementById("level").innerText = level;
+        playerSeq = [];
+        sequence.push(Math.floor(Math.random() * 4));
+        playSequence();
+      }
+
+      function playSequence() {
+        canClick = false;
+        let i = 0;
+        let interval = setInterval(() => {
+          activateBtn(sequence[i]);
+          i++;
+          if (i >= sequence.length) {
+            clearInterval(interval);
+            canClick = true;
+          }
+        }, 800);
+      }
+
+      function activateBtn(index) {
+        buttons[index].classList.add("active");
+        setTimeout(() => buttons[index].classList.remove("active"), 400);
+      }
+
+      function playerClick(index) {
+        if (!canClick) return;
+        activateBtn(index);
+        playerSeq.push(index);
+
+        // Comprobar
+        if (
+          playerSeq[playerSeq.length - 1] !== sequence[playerSeq.length - 1]
+        ) {
+          endGame();
+          return;
+        }
+
+        if (playerSeq.length === sequence.length) {
+          canClick = false;
+          setTimeout(nextRound, 1000);
+        }
+      }
+
+      function endGame() {
+        // Overlay Logic
+        const overlay = document.getElementById("gameOverOverlay");
+        const scoreSpan = document.getElementById("goScore");
+
+        // En Simon, la puntuación es el nivel alcanzado * 100
+        let finalScore = level * 100;
+        scoreSpan.innerText = finalScore;
+        overlay.style.display = "block";
+
+        fetch("../../index.php?accion=api-puntuacion", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ puntos: finalScore, juego_id: 9 }),
+        })
+          .then((res) => res.json())
+          .then((data) => {
+            setTimeout(() => {
+              if (window.top) window.top.location.reload();
+            }, 2000);
+          })
+          .catch((err) => console.error(err));
+      }
+
+      setTimeout(startGame, 1000);
+    </script>
+  </body>
+</html>
