@@ -1,274 +1,56 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="es">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Neon Snake</title>
-    <style>
-      body {
-        margin: 0;
-        padding: 0;
-        background: #000;
-        overflow: hidden;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        color: #0f0;
-        font-family: "Courier New", monospace;
-      }
-
-      canvas {
-        border: 2px solid #0f0;
-        box-shadow: 0 0 20px #0f0;
-        background-color: #001100;
-      }
-
-      #ui {
-        position: absolute;
-        top: 20px;
-        font-size: 24px;
-        text-shadow: 0 0 10px #0f0;
-      }
-      #gameOverOverlay {
-        display: none; /* Oculto por defecto */
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0, 20, 0, 0.95);
-        border: 2px solid #0f0;
-        padding: 40px;
-        text-align: center;
-        box-shadow: 0 0 50px #0f0;
-        z-index: 100;
-        min-width: 300px;
-      }
-      #gameOverOverlay h1 {
-        margin: 0 0 20px 0;
-        font-size: 40px;
-        text-shadow: 0 0 10px #0f0;
-      }
-      #gameOverOverlay p {
-        font-size: 24px;
-        color: #fff;
-      }
-      #gameOverOverlay .blink {
-        animation: blink 1s infinite;
-      }
-      @keyframes blink {
-        50% {
-          opacity: 0;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="../../css/game-shell.css" />
   </head>
-
   <body>
-    <div id="gameOverOverlay">
-      <h1 id="goTitle">GAME OVER</h1>
-      <p>SCORE: <span id="goScore">0</span></p>
-      <p class="blink" style="margin-top: 30px; font-size: 16px; color: #0a0">
-        SAVING SCORE...
-      </p>
-    </div>
-    <div id="ui">SCORE: <span id="score">0</span></div>
-    <canvas id="gameCanvas" width="600" height="600"></canvas>
+    <main class="game-shell">
+      <header class="game-topbar">
+        <span class="game-brand">NEON SNAKE</span>
+        <div class="game-actions">
+          <button class="game-icon-button" id="pauseButton" type="button">PAUSA</button>
+          <button class="game-icon-button" id="restartButton" type="button">REINICIAR</button>
+        </div>
+      </header>
 
-    <script>
-      const canvas = document.getElementById("gameCanvas");
-      const ctx = canvas.getContext("2d");
-      const scoreEl = document.getElementById("score");
+      <section class="game-hud" aria-label="Marcadores">
+        <div class="game-stat"><span>Puntuación</span><strong id="score">0</strong></div>
+        <div class="game-stat"><span>Mejor local</span><strong id="highScore">0</strong></div>
+        <div class="game-stat"><span>Nivel</span><strong id="level">1</strong></div>
+      </section>
 
-      const GRID = 20; // Tamaño de la celda
-      const COLS = canvas.width / GRID;
-      const ROWS = canvas.height / GRID;
+      <section class="game-stage">
+        <canvas class="game-canvas" id="gameCanvas" width="576" height="576" aria-label="Tablero de Neon Snake"></canvas>
+        <div class="game-overlay is-visible" id="introOverlay">
+          <div class="game-panel">
+            <h1>NEON SNAKE</h1>
+            <p>Recoge los núcleos de energía, crece y evita cualquier colisión.</p>
+            <button class="game-button" id="startButton" type="button">INICIAR PARTIDA</button>
+          </div>
+        </div>
+        <div class="game-overlay" id="resultOverlay">
+          <div class="game-panel">
+            <h1 id="resultTitle">FIN DE PARTIDA</h1>
+            <p>Puntuación final: <strong id="finalScore">0</strong></p>
+            <p class="game-status" id="saveStatus" aria-live="polite"></p>
+            <button class="game-button" id="playAgainButton" type="button">JUGAR DE NUEVO</button>
+          </div>
+        </div>
+      </section>
 
-      let snake = [{ x: 10, y: 10 }]; // Cabeza inicial
-      let dx = 0;
-      let dy = 0;
-      let food = { x: 15, y: 15 };
-      let score = 0;
-      let gameOver = false;
-      let gameStarted = false;
-
-      function drawRect(x, y, color, glow = false) {
-        ctx.fillStyle = color;
-        if (glow) {
-          ctx.shadowBlur = 15;
-          ctx.shadowColor = color;
-        } else {
-          ctx.shadowBlur = 0;
-        }
-        ctx.fillRect(x * GRID, y * GRID, GRID - 2, GRID - 2); // -2 para dejar un hueco entre celdas
-        ctx.shadowBlur = 0; // Reset
-      }
-
-      function placeFood() {
-        food.x = Math.floor(Math.random() * COLS);
-        food.y = Math.floor(Math.random() * ROWS);
-        // Evitar que la comida aparezca sobre la serpiente
-        for (let part of snake) {
-          if (part.x === food.x && part.y === food.y) placeFood();
-        }
-      }
-
-      function update() {
-        if (gameOver || !gameStarted) return;
-
-        const head = { x: snake[0].x + dx, y: snake[0].y + dy };
-
-        // Colisión con paredes
-        if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
-          endGame();
-          return;
-        }
-
-        // Colisión con uno mismo
-        for (let part of snake) {
-          if (head.x === part.x && head.y === part.y) {
-            endGame();
-            return;
-          }
-        }
-
-        snake.unshift(head); // Añadir nueva cabeza
-
-        // Comer comida
-        if (head.x === food.x && head.y === food.y) {
-          score += 100;
-          scoreEl.innerText = score;
-          placeFood();
-          // No hacemos pop(), así la serpiente crece
-        } else {
-          snake.pop(); // Eliminar la cola si no comemos
-        }
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Dibujar Comida
-        drawRect(food.x, food.y, "#ff00ff", true); // Rosa neón
-
-        // Dibujar Serpiente
-        snake.forEach((part, index) => {
-          // Cabeza más brillante
-          const color = index === 0 ? "#00ff00" : "#00cc00";
-          drawRect(part.x, part.y, color, index === 0);
-        });
-
-        if (!gameStarted && !gameOver) {
-          ctx.fillStyle = "#fff";
-          ctx.font = "20px Courier New";
-          ctx.textAlign = "center";
-          ctx.fillText(
-            "PRESS ARROW KEYS TO START",
-            canvas.width / 2,
-            canvas.height / 2
-          );
-        }
-      }
-
-      function loop() {
-        update();
-        draw();
-        if (!gameOver) setTimeout(() => requestAnimationFrame(loop), 100); // Velocidad del juego
-      }
-
-      function endGame() {
-        gameOver = true;
-
-        // Mostrar Overlay
-        const overlay = document.getElementById("gameOverOverlay");
-        const title = document.getElementById("goTitle");
-        const scoreSpan = document.getElementById("goScore");
-
-        scoreSpan.innerText = score;
-        // Si ganaste (lógica opcional), cambia el título
-        // title.innerText = "VICTORY";
-
-        overlay.style.display = "block"; // ¡Aparece la ventana!
-
-        // Enviar puntuación (sin alert)
-        fetch("../../index.php?accion=api-puntuacion", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ puntos: score, juego_id: 3 }),
-        })
-          .then((res) => {
-            if (!res.ok) throw new Error("Server Error: " + res.status);
-            return res.json();
-          })
-          .then((data) => {
-            console.log("Success:", data);
-            // Cambiar texto para feedback visual
-            document.querySelector("#gameOverOverlay .blink").innerText =
-              "SCORE SAVED!";
-
-            setTimeout(() => {
-              // Intentar recargar la página padre
-              try {
-                if (window.top) window.top.location.reload();
-                else window.location.reload();
-              } catch (e) {
-                window.location.reload();
-              }
-            }, 1500);
-          })
-          .catch((err) => {
-            console.error("Error:", err);
-            // Mostrar error en pantalla para que sepas qué pasa
-            document.querySelector("#gameOverOverlay .blink").innerText =
-              "ERROR SAVING!";
-            document.querySelector("#gameOverOverlay .blink").style.color =
-              "red";
-          });
-      }
-
-      document.addEventListener("keydown", (e) => {
-        if ([37, 38, 39, 40].includes(e.keyCode)) e.preventDefault();
-
-        if (!gameStarted && !gameOver) {
-          gameStarted = true;
-          // Iniciar movimiento según la tecla
-          if (e.key === "ArrowLeft") {
-            dx = -1;
-            dy = 0;
-          }
-          if (e.key === "ArrowRight") {
-            dx = 1;
-            dy = 0;
-          }
-          if (e.key === "ArrowUp") {
-            dx = 0;
-            dy = -1;
-          }
-          if (e.key === "ArrowDown") {
-            dx = 0;
-            dy = 1;
-          }
-          return;
-        }
-
-        // Evitar giro de 180 grados
-        if (e.key === "ArrowLeft" && dx !== 1) {
-          dx = -1;
-          dy = 0;
-        }
-        if (e.key === "ArrowRight" && dx !== -1) {
-          dx = 1;
-          dy = 0;
-        }
-        if (e.key === "ArrowUp" && dy !== 1) {
-          dx = 0;
-          dy = -1;
-        }
-        if (e.key === "ArrowDown" && dy !== -1) {
-          dx = 0;
-          dy = 1;
-        }
-      });
-
-      loop();
-    </script>
+      <nav class="game-controls" aria-label="Controles táctiles">
+        <span class="game-control game-control--empty"></span>
+        <button class="game-control" data-direction="up" type="button" aria-label="Arriba">↑</button>
+        <span class="game-control game-control--empty"></span>
+        <button class="game-control" data-direction="left" type="button" aria-label="Izquierda">←</button>
+        <button class="game-control" data-direction="down" type="button" aria-label="Abajo">↓</button>
+        <button class="game-control" data-direction="right" type="button" aria-label="Derecha">→</button>
+      </nav>
+    </main>
+    <script src="../../js/arcade-score.js"></script>
+    <script src="../../js/games/snake.js"></script>
   </body>
 </html>
