@@ -24,10 +24,14 @@ class JuegoController extends BaseController
      */
     public function jugar()
     {
-        // 1. Comprobar si nos han pasado un ID por la URL
-        if (isset($_GET['id']) && !empty($_GET['id'])) {
+        if (!isset($_SESSION['usuario_id'])) {
+            $this->redirect('login');
+        }
 
-            $id = $_GET['id'];
+        // 1. Comprobar si nos han pasado un ID por la URL
+        if (isset($_GET['id']) && filter_var($_GET['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])) {
+
+            $id = (int) $_GET['id'];
 
             // 2. Pedir los datos del juego al modelo
             $juego = $this->juegoModel->obtenerPorId($id);

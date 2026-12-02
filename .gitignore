@@ -6,6 +6,7 @@
 .env
 .env.*
 !.env.example
+/src/Config/configdb.local.php
 
 # IDE specific files
 .idea/

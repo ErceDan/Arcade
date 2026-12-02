@@ -1,78 +1,60 @@
 <?php
 require_once __DIR__ . '/../Models/Puntuacion.php';
+require_once __DIR__ . '/../Models/Juego.php';
 require_once 'BaseController.php';
+
 /**
- * Controlador API
- * 
- * Gestiona las peticiones REST que llegan desde los juegos JavaScript.
- * Recibe datos en formato JSON y devuelve respuestas JSON.
+ * Internal endpoint used by the embedded games to store a player's score.
  */
 class ApiController extends BaseController
 {
     private $puntuacionModel;
+    private $juegoModel;
 
-    // 1. Constructor para iniciar el modelo
     public function __construct($pdo)
     {
         $this->puntuacionModel = new Puntuacion($pdo);
+        $this->juegoModel = new Juego($pdo);
     }
-    /**
-     * Recibe una puntuación desde el cliente (juego) y la guarda.
-     * 
-     * Lee el flujo de entrada 'php://input' para obtener el JSON raw.
-     * Incluye validación para ignorar puntuaciones de 0.
-     * 
-     * @return void Imprime JSON y termina la ejecución.
-     */
+
     public function guardarPuntuacion()
     {
-        $logMessage = "Timestamp: " . date('Y-m-d H:i:s') . "\n";
+        header('Content-Type: application/json; charset=utf-8');
 
-        // Decodificar el input JSON
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->respond(['status' => 'error', 'msg' => 'Method not allowed'], 405);
+        }
+
+        if (!isset($_SESSION['usuario_id'])) {
+            $this->respond(['status' => 'error', 'msg' => 'Authentication required'], 401);
+        }
+
         $input = json_decode(file_get_contents('php://input'), true);
+        $data = is_array($input) ? $input : $_POST;
+        $puntos = filter_var($data['puntos'] ?? null, FILTER_VALIDATE_INT);
+        $juegoId = filter_var($data['juego_id'] ?? null, FILTER_VALIDATE_INT);
 
-        // Añadir el input decodificado al log
-        $logMessage .= "POST data: " . print_r($_POST, true) . "\n";
-        $logMessage .= "JSON input: " . print_r($input, true) . "\n";
-        $logMessage .= "SESSION data: " . print_r($_SESSION, true) . "\n";
-        $logMessage .= "----------------------------------------\n";
-        $logPath = sys_get_temp_dir() . '/arcade_debug.log';
-        file_put_contents($logPath, $logMessage, FILE_APPEND);
-
-        // Si hay sesión, usamos el ID. Si no, usamos el ID 1 (o el que quieras para pruebas).
-        $usuarioId = isset($_SESSION['usuario_id']) ? $_SESSION['usuario_id'] : 1;
-
-        // Determinar si los datos vienen de POST o JSON
-        $puntos = null;
-        $juegoId = null;
-
-        if (!empty($_POST['puntos']) && !empty($_POST['juego_id'])) {
-            $puntos = $_POST['puntos'];
-            $juegoId = $_POST['juego_id'];
-        } elseif (isset($input['puntos']) && isset($input['juego_id'])) {
-            $puntos = $input['puntos'];
-            $juegoId = $input['juego_id'];
-        }
-        // --- NUEVO FILTRO: Si los puntos son 0 o menos, ignoramos ---
-        if ($puntos <= 0) {
-            echo json_encode(['status' => 'ignored', 'msg' => 'Score too low']);
-            exit();
+        if ($puntos === false || $juegoId === false || $puntos < 1 || $puntos > 10000000 || $juegoId < 1) {
+            $this->respond(['status' => 'error', 'msg' => 'Invalid score data'], 422);
         }
 
-        if ($puntos !== null && $juegoId !== null) {
-            $usuarioId = isset($_SESSION['usuario_id']) ? $_SESSION['usuario_id'] : 1; // Usamos el ID de la sesión o un default
-
-
-            // 3. Llamada REAL al modelo
-            try {
-                $this->puntuacionModel->guardar($usuarioId, $juegoId, $puntos);
-                echo json_encode(['status' => 'ok']);
-            } catch (Exception $e) {
-                // ¡OJO! Devolvemos el mensaje de error real
-                echo json_encode(['status' => 'error', 'msg' => $e->getMessage()]);
-            }
-        } else {
-            echo json_encode(['status' => 'error', 'msg' => 'Faltan datos de puntos o juego_id']);
+        if (!$this->juegoModel->obtenerPorId($juegoId)) {
+            $this->respond(['status' => 'error', 'msg' => 'Game not found'], 404);
         }
+
+        try {
+            $this->puntuacionModel->guardar((int) $_SESSION['usuario_id'], $juegoId, $puntos);
+            $this->respond(['status' => 'ok'], 201);
+        } catch (PDOException $exception) {
+            error_log('Unable to save Arcade score: ' . $exception->getMessage());
+            $this->respond(['status' => 'error', 'msg' => 'Unable to save score'], 500);
+        }
+    }
+
+    private function respond($payload, $statusCode)
+    {
+        http_response_code($statusCode);
+        echo json_encode($payload);
+        exit();
     }
 }
