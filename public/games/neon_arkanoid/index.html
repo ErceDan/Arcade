@@ -1,328 +1,56 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="es">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Neon Arkanoid</title>
-    <style>
-      body {
-        margin: 0;
-        padding: 0;
-        background: #000;
-        overflow: hidden;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        color: #0f0;
-        font-family: "Courier New", monospace;
-      }
-      canvas {
-        border: 2px solid #0f0;
-        box-shadow: 0 0 20px #0f0;
-        background-color: #000;
-      }
-      #ui {
-        position: absolute;
-        top: 20px;
-        font-size: 24px;
-        text-shadow: 0 0 10px #0f0;
-      }
-      #gameOverOverlay {
-        display: none; /* Oculto por defecto */
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0, 20, 0, 0.95);
-        border: 2px solid #0f0;
-        padding: 40px;
-        text-align: center;
-        box-shadow: 0 0 50px #0f0;
-        z-index: 100;
-        min-width: 300px;
-      }
-      #gameOverOverlay h1 {
-        margin: 0 0 20px 0;
-        font-size: 40px;
-        text-shadow: 0 0 10px #0f0;
-      }
-      #gameOverOverlay p {
-        font-size: 24px;
-        color: #fff;
-      }
-      #gameOverOverlay .blink {
-        animation: blink 1s infinite;
-      }
-      @keyframes blink {
-        50% {
-          opacity: 0;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="../../css/game-shell.css" />
   </head>
   <body>
-    <div id="gameOverOverlay">
-      <h1 id="goTitle">GAME OVER</h1>
-      <p>SCORE: <span id="goScore">0</span></p>
-      <p class="blink" style="margin-top: 30px; font-size: 16px; color: #0a0">
-        SAVING SCORE...
-      </p>
-    </div>
-    <div id="ui">
-      SCORE: <span id="score">0</span> | LIVES: <span id="lives">3</span>
-    </div>
-    <canvas id="gameCanvas" width="600" height="600"></canvas>
+    <main class="game-shell">
+      <header class="game-topbar">
+        <span class="game-brand">NEON ARKANOID</span>
+        <div class="game-actions">
+          <button class="game-icon-button" id="pauseButton" type="button">PAUSA</button>
+          <button class="game-icon-button" id="restartButton" type="button">REINICIAR</button>
+        </div>
+      </header>
 
-    <script>
-      const canvas = document.getElementById("gameCanvas");
-      const ctx = canvas.getContext("2d");
-      const scoreEl = document.getElementById("score");
-      const livesEl = document.getElementById("lives");
+      <section class="game-hud" aria-label="Marcadores">
+        <div class="game-stat"><span>Puntuación</span><strong id="score">0</strong></div>
+        <div class="game-stat"><span>Vidas</span><strong id="lives">3</strong></div>
+        <div class="game-stat"><span>Bloques</span><strong id="blocks">0</strong></div>
+      </section>
 
-      let score = 0;
-      let lives = 3;
-      let gameOver = false;
-      let gameStarted = false;
+      <section class="game-stage">
+        <canvas class="game-canvas" id="gameCanvas" width="576" height="576" aria-label="Tablero de Neon Arkanoid"></canvas>
+        <div class="game-overlay is-visible" id="introOverlay">
+          <div class="game-panel">
+            <h1>NEON ARKANOID</h1>
+            <p>Destruye todos los bloques y no dejes escapar el núcleo de energía.</p>
+            <button class="game-button" id="startButton" type="button">INICIAR PARTIDA</button>
+          </div>
+        </div>
+        <div class="game-overlay" id="resultOverlay">
+          <div class="game-panel">
+            <h1 id="resultTitle">FIN DE PARTIDA</h1>
+            <p>Puntuación final: <strong id="finalScore">0</strong></p>
+            <p class="game-status" id="saveStatus" aria-live="polite"></p>
+            <button class="game-button" id="playAgainButton" type="button">JUGAR DE NUEVO</button>
+          </div>
+        </div>
+      </section>
 
-      // Pala
-      const paddle = {
-        x: canvas.width / 2 - 50,
-        y: canvas.height - 30,
-        w: 100,
-        h: 10,
-        dx: 8,
-      };
-      let rightPressed = false;
-      let leftPressed = false;
-
-      // Bola
-      const ball = {
-        x: canvas.width / 2,
-        y: canvas.height - 40,
-        r: 8,
-        dx: 4,
-        dy: -4,
-      };
-
-      // Ladrillos
-      const brickRowCount = 5;
-      const brickColumnCount = 7;
-      const brickWidth = 65;
-      const brickHeight = 20;
-      const brickPadding = 15;
-      const brickOffsetTop = 50;
-      const brickOffsetLeft = 25;
-
-      let bricks = [];
-      for (let c = 0; c < brickColumnCount; c++) {
-        bricks[c] = [];
-        for (let r = 0; r < brickRowCount; r++) {
-          bricks[c][r] = { x: 0, y: 0, status: 1 };
-        }
-      }
-
-      function drawBall() {
-        ctx.beginPath();
-        ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-        ctx.fillStyle = "#fff";
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "#fff";
-        ctx.fill();
-        ctx.closePath();
-        ctx.shadowBlur = 0;
-      }
-
-      function drawPaddle() {
-        ctx.beginPath();
-        ctx.rect(paddle.x, paddle.y, paddle.w, paddle.h);
-        ctx.fillStyle = "#0f0";
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "#0f0";
-        ctx.fill();
-        ctx.closePath();
-        ctx.shadowBlur = 0;
-      }
-
-      function drawBricks() {
-        for (let c = 0; c < brickColumnCount; c++) {
-          for (let r = 0; r < brickRowCount; r++) {
-            if (bricks[c][r].status === 1) {
-              const brickX = c * (brickWidth + brickPadding) + brickOffsetLeft;
-              const brickY = r * (brickHeight + brickPadding) + brickOffsetTop;
-              bricks[c][r].x = brickX;
-              bricks[c][r].y = brickY;
-
-              ctx.beginPath();
-              ctx.rect(brickX, brickY, brickWidth, brickHeight);
-              // Colores por fila
-              const colors = [
-                "#ff0000",
-                "#ff7f00",
-                "#ffff00",
-                "#00ff00",
-                "#0000ff",
-              ];
-              ctx.fillStyle = colors[r];
-              ctx.shadowBlur = 5;
-              ctx.shadowColor = colors[r];
-              ctx.fill();
-              ctx.closePath();
-              ctx.shadowBlur = 0;
-            }
-          }
-        }
-      }
-
-      function collisionDetection() {
-        for (let c = 0; c < brickColumnCount; c++) {
-          for (let r = 0; r < brickRowCount; r++) {
-            const b = bricks[c][r];
-            if (b.status === 1) {
-              if (
-                ball.x > b.x &&
-                ball.x < b.x + brickWidth &&
-                ball.y > b.y &&
-                ball.y < b.y + brickHeight
-              ) {
-                ball.dy = -ball.dy;
-                b.status = 0;
-                score += 50;
-                scoreEl.innerText = score;
-                if (score === brickRowCount * brickColumnCount * 50) {
-                  endGame(true);
-                }
-              }
-            }
-          }
-        }
-      }
-
-      function update() {
-        if (gameOver || !gameStarted) return;
-
-        // Mover pala
-        if (rightPressed && paddle.x < canvas.width - paddle.w) {
-          paddle.x += paddle.dx;
-        } else if (leftPressed && paddle.x > 0) {
-          paddle.x -= paddle.dx;
-        }
-
-        // Mover bola
-        ball.x += ball.dx;
-        ball.y += ball.dy;
-
-        // Rebote paredes
-        if (
-          ball.x + ball.dx > canvas.width - ball.r ||
-          ball.x + ball.dx < ball.r
-        ) {
-          ball.dx = -ball.dx;
-        }
-        // Rebote techo
-        if (ball.y + ball.dy < ball.r) {
-          ball.dy = -ball.dy;
-        }
-        // Colisión con la PALA (¡Antes de tocar el suelo!)
-        else if (
-          ball.y + ball.dy > paddle.y - ball.r &&
-          ball.y + ball.dy < paddle.y + paddle.h &&
-          ball.x > paddle.x &&
-          ball.x < paddle.x + paddle.w
-        ) {
-          // Efecto de ángulo según dónde golpee
-          let collidePoint = ball.x - (paddle.x + paddle.w / 2);
-          collidePoint = collidePoint / (paddle.w / 2);
-          let angle = collidePoint * (Math.PI / 3);
-
-          let speed = Math.sqrt(ball.dx * ball.dx + ball.dy * ball.dy);
-          ball.dx = speed * Math.sin(angle);
-          ball.dy = -speed * Math.cos(angle);
-        }
-        // Si no toca pala y llega al suelo -> Muerte
-        else if (ball.y + ball.dy > canvas.height - ball.r) {
-          lives--;
-          livesEl.innerText = lives;
-          if (!lives) {
-            endGame(false);
-          } else {
-            // Reset posición
-            ball.x = canvas.width / 2;
-            ball.y = canvas.height - 40; // Un poco más arriba para que no nazca pegada
-            ball.dx = 4;
-            ball.dy = -4;
-            paddle.x = (canvas.width - paddle.w) / 2;
-          }
-        }
-
-        collisionDetection();
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        drawBricks();
-        drawBall();
-        drawPaddle();
-
-        if (!gameStarted && !gameOver) {
-          ctx.fillStyle = "#fff";
-          ctx.font = "20px Courier New";
-          ctx.textAlign = "center";
-          ctx.fillText(
-            "PRESS SPACE TO START",
-            canvas.width / 2,
-            canvas.height / 2
-          );
-        }
-      }
-
-      function loop() {
-        update();
-        draw();
-        if (!gameOver) requestAnimationFrame(loop);
-      }
-
-      function endGame(win) {
-        gameOver = true;
-        if (win) score += 1000;
-
-        // Overlay Logic
-        const overlay = document.getElementById("gameOverOverlay");
-        const title = document.getElementById("goTitle");
-        const scoreSpan = document.getElementById("goScore");
-
-        title.innerText = win ? "YOU WIN!" : "GAME OVER";
-        title.style.color = win ? "#0f0" : "#f00";
-        scoreSpan.innerText = score;
-        overlay.style.display = "block";
-
-        fetch("../../index.php?accion=api-puntuacion", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ puntos: score, juego_id: 4 }),
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            setTimeout(() => {
-              if (window.top) window.top.location.reload();
-            }, 2000);
-          })
-          .catch((err) => console.error(err));
-      }
-
-      document.addEventListener("keydown", keyDownHandler, false);
-      document.addEventListener("keyup", keyUpHandler, false);
-
-      function keyDownHandler(e) {
-        if (e.key === "Right" || e.key === "ArrowRight") rightPressed = true;
-        else if (e.key === "Left" || e.key === "ArrowLeft") leftPressed = true;
-        else if (e.key === " " && !gameStarted) gameStarted = true;
-      }
-
-      function keyUpHandler(e) {
-        if (e.key === "Right" || e.key === "ArrowRight") rightPressed = false;
-        else if (e.key === "Left" || e.key === "ArrowLeft") leftPressed = false;
-      }
-
-      loop();
-    </script>
+      <nav class="game-controls" aria-label="Controles táctiles">
+        <span class="game-control game-control--empty"></span>
+        <span class="game-control game-control--empty"></span>
+        <span class="game-control game-control--empty"></span>
+        <button class="game-control" data-control="left" type="button" aria-label="Mover a la izquierda">←</button>
+        <span class="game-control game-control--empty"></span>
+        <button class="game-control" data-control="right" type="button" aria-label="Mover a la derecha">→</button>
+      </nav>
+    </main>
+    <script src="../../js/arcade-score.js"></script>
+    <script src="../../js/games/arkanoid.js"></script>
   </body>
 </html>
