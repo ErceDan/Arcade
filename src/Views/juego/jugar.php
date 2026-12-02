@@ -5,7 +5,7 @@
         <!-- Contenedor del juego -->
         <div class="game-wrapper">
             <iframe
-                src="games/<?= $juego['ruta_juego'] ?>/index.html?id_juego=<?= $juego['id'] ?>"
+                src="games/<?= htmlspecialchars($juego['ruta_juego']) ?>/index.html?game_id=<?= $juego['id'] ?>&amp;csrf=<?= urlencode($_SESSION['csrf_token']) ?>"
                 class="game-iframe"></iframe>
         </div>
 

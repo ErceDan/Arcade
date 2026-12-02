@@ -1,6 +1,10 @@
 <?php
 session_start();
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 // 1. Cargar la conexión (esto crea la variable $pdo)
 require_once '../src/Config/configdb.php';
 require_once '../src/Models/db.php';

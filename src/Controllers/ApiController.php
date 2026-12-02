@@ -29,6 +29,11 @@ class ApiController extends BaseController
             $this->respond(['status' => 'error', 'msg' => 'Authentication required'], 401);
         }
 
+        $csrfToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        if (!is_string($csrfToken) || !hash_equals($_SESSION['csrf_token'], $csrfToken)) {
+            $this->respond(['status' => 'error', 'msg' => 'Invalid request token'], 403);
+        }
+
         $input = json_decode(file_get_contents('php://input'), true);
         $data = is_array($input) ? $input : $_POST;
         $puntos = filter_var($data['puntos'] ?? null, FILTER_VALIDATE_INT);
