@@ -86,6 +86,8 @@ body {
   position: relative;
 }
 
+.game-stage--wide { aspect-ratio: 4 / 3; }
+
 .game-canvas { display: block; height: 100%; image-rendering: pixelated; touch-action: none; width: 100%; }
 
 .game-overlay {
