@@ -3,36 +3,55 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Neon Tetris · En reconstrucción</title>
-    <style>
-      :root { color-scheme: dark; }
-      body {
-        align-items: center;
-        background: radial-gradient(circle at top, #172554, #020617 65%);
-        color: #e0f2fe;
-        display: grid;
-        font-family: "Courier New", monospace;
-        margin: 0;
-        min-height: 100vh;
-        place-items: center;
-      }
-      main {
-        border: 1px solid #22d3ee;
-        box-shadow: 0 0 36px rgb(34 211 238 / 35%);
-        max-width: 32rem;
-        padding: 2.5rem;
-        text-align: center;
-      }
-      h1 { color: #67e8f9; letter-spacing: .12em; margin-top: 0; }
-      p { color: #bae6fd; line-height: 1.6; }
-      small { color: #7dd3fc; }
-    </style>
+    <title>Neon Tetris</title>
+    <link rel="stylesheet" href="../../css/game-shell.css" />
   </head>
   <body>
-    <main>
-      <h1>NEON TETRIS</h1>
-      <p>Este juego está siendo reconstruido con JavaScript nativo.</p>
-      <small>Próximamente volverá al catálogo.</small>
+    <main class="game-shell">
+      <header class="game-topbar">
+        <span class="game-brand">NEON TETRIS</span>
+        <div class="game-actions">
+          <button class="game-icon-button" id="pauseButton" type="button">PAUSA</button>
+          <button class="game-icon-button" id="restartButton" type="button">REINICIAR</button>
+        </div>
+      </header>
+
+      <section class="game-hud" aria-label="Marcadores">
+        <div class="game-stat"><span>Puntuación</span><strong id="score">0</strong></div>
+        <div class="game-stat"><span>Nivel</span><strong id="level">1</strong></div>
+        <div class="game-stat"><span>Líneas</span><strong id="lines">0</strong></div>
+      </section>
+
+      <section class="game-stage">
+        <canvas class="game-canvas" id="gameCanvas" width="576" height="576" aria-label="Tablero de Neon Tetris"></canvas>
+        <div class="game-overlay is-visible" id="introOverlay">
+          <div class="game-panel">
+            <h1>NEON TETRIS</h1>
+            <p>Encaja las piezas y completa líneas. Usa las flechas para mover, ↑ para rotar y espacio para soltar la pieza.</p>
+            <button class="game-button" id="startButton" type="button">INICIAR PARTIDA</button>
+          </div>
+        </div>
+        <div class="game-overlay" id="resultOverlay">
+          <div class="game-panel">
+            <h1 id="resultTitle">FIN DE PARTIDA</h1>
+            <p>Puntuación final: <strong id="finalScore">0</strong></p>
+            <p>Mejor local: <strong id="bestScore">0</strong></p>
+            <p class="game-status" id="saveStatus" aria-live="polite"></p>
+            <button class="game-button" id="playAgainButton" type="button">JUGAR DE NUEVO</button>
+          </div>
+        </div>
+      </section>
+
+      <nav class="game-controls" aria-label="Controles táctiles">
+        <button class="game-control" data-action="rotate" type="button" aria-label="Rotar pieza">↻</button>
+        <button class="game-control" data-action="drop" type="button" aria-label="Soltar pieza">⇓</button>
+        <span class="game-control game-control--empty"></span>
+        <button class="game-control" data-action="left" type="button" aria-label="Mover a la izquierda">←</button>
+        <button class="game-control" data-action="down" type="button" aria-label="Bajar pieza">↓</button>
+        <button class="game-control" data-action="right" type="button" aria-label="Mover a la derecha">→</button>
+      </nav>
     </main>
+    <script src="../../js/arcade-score.js"></script>
+    <script src="../../js/games/tetris.js"></script>
   </body>
 </html>
