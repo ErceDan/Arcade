@@ -1,216 +1,53 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="es">
   <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Neon Flappy</title>
-    <style>
-      body {
-        margin: 0;
-        background: #000;
-        overflow: hidden;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        font-family: monospace;
-      }
-      canvas {
-        border: 2px solid #0f0;
-        box-shadow: 0 0 20px #0f0;
-      }
-      #ui {
-        position: absolute;
-        top: 20px;
-        color: #fff;
-        font-size: 30px;
-      }
-      #gameOverOverlay {
-        display: none; /* Oculto por defecto */
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: rgba(0, 20, 0, 0.95);
-        border: 2px solid #0f0;
-        padding: 40px;
-        text-align: center;
-        box-shadow: 0 0 50px #0f0;
-        z-index: 100;
-        min-width: 300px;
-      }
-      #gameOverOverlay h1 {
-        margin: 0 0 20px 0;
-        font-size: 40px;
-        text-shadow: 0 0 10px #0f0;
-      }
-      #gameOverOverlay p {
-        font-size: 24px;
-        color: #fff;
-      }
-      #gameOverOverlay .blink {
-        animation: blink 1s infinite;
-      }
-      @keyframes blink {
-        50% {
-          opacity: 0;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="../../css/game-shell.css" />
   </head>
   <body>
-    <div id="gameOverOverlay">
-      <h1 id="goTitle">GAME OVER</h1>
-      <p>SCORE: <span id="goScore">0</span></p>
-      <p class="blink" style="margin-top: 30px; font-size: 16px; color: #0a0">
-        SAVING SCORE...
-      </p>
-    </div>
-    <div id="ui">SCORE: <span id="score">0</span></div>
-    <canvas id="gameCanvas" width="400" height="600"></canvas>
+    <main class="game-shell">
+      <header class="game-topbar">
+        <span class="game-brand">NEON FLAPPY</span>
+        <div class="game-actions">
+          <button class="game-icon-button" id="pauseButton" type="button">PAUSA</button>
+          <button class="game-icon-button" id="restartButton" type="button">REINICIAR</button>
+        </div>
+      </header>
 
-    <script>
-      const canvas = document.getElementById("gameCanvas");
-      const ctx = canvas.getContext("2d");
+      <section class="game-hud" aria-label="Marcadores">
+        <div class="game-stat"><span>Puntuación</span><strong id="score">0</strong></div>
+        <div class="game-stat"><span>Mejor local</span><strong id="highScore">0</strong></div>
+        <div class="game-stat"><span>Tuberías</span><strong id="gates">0</strong></div>
+      </section>
 
-      let bird = { x: 50, y: 300, w: 20, h: 20, dy: 0, gravity: 0.5, jump: -8 };
-      let pipes = [];
-      let score = 0;
-      let gameOver = false;
-      let gameStarted = false;
-      let frame = 0;
+      <section class="game-stage">
+        <canvas class="game-canvas" id="gameCanvas" width="576" height="576" aria-label="Zona de vuelo de Neon Flappy"></canvas>
+        <div class="game-overlay is-visible" id="introOverlay">
+          <div class="game-panel">
+            <h1>NEON FLAPPY</h1>
+            <p>Atraviesa las tuberías y mantén la nave en el aire. Usa espacio, ↑ o toca la pantalla para impulsarte.</p>
+            <button class="game-button" id="startButton" type="button">INICIAR VUELO</button>
+          </div>
+        </div>
+        <div class="game-overlay" id="resultOverlay">
+          <div class="game-panel">
+            <h1 id="resultTitle">FIN DE VUELO</h1>
+            <p>Puntuación final: <strong id="finalScore">0</strong></p>
+            <p class="game-status" id="saveStatus" aria-live="polite"></p>
+            <button class="game-button" id="playAgainButton" type="button">VOLAR DE NUEVO</button>
+          </div>
+        </div>
+      </section>
 
-      function update() {
-        if (gameOver || !gameStarted) return;
-
-        // Bird physics
-        bird.dy += bird.gravity;
-        bird.y += bird.dy;
-
-        // Suelo/Techo
-        if (bird.y + bird.h > canvas.height || bird.y < 0) endGame();
-
-        // Generar tubos
-        if (frame % 100 === 0) {
-          let gap = 150;
-          let topH = Math.random() * (canvas.height - gap - 100) + 50;
-          pipes.push({ x: canvas.width, topH: topH, gap: gap, passed: false });
-        }
-
-        // Mover tubos
-        pipes.forEach((p) => {
-          p.x -= 2;
-
-          // Colisión
-          if (
-            bird.x < p.x + 50 &&
-            bird.x + bird.w > p.x &&
-            (bird.y < p.topH || bird.y + bird.h > p.topH + p.gap)
-          ) {
-            endGame();
-          }
-
-          // Puntos
-          if (p.x + 50 < bird.x && !p.passed) {
-            score++;
-            document.getElementById("score").innerText = score;
-            p.passed = true;
-          }
-        });
-
-        frame++;
-      }
-
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        // Bird (Nave)
-        ctx.fillStyle = "#ff0"; // Amarillo neón
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = "#ff0";
-
-        ctx.beginPath();
-        // Punta delantera
-        ctx.moveTo(bird.x + bird.w, bird.y + bird.h / 2);
-        // Atrás arriba
-        ctx.lineTo(bird.x, bird.y);
-        // Atrás centro (para hacer la forma de flecha)
-        ctx.lineTo(bird.x + 5, bird.y + bird.h / 2);
-        // Atrás abajo
-        ctx.lineTo(bird.x, bird.y + bird.h);
-        ctx.closePath();
-        ctx.fill();
-
-        // Pipes
-        ctx.fillStyle = "#0f0";
-        ctx.shadowColor = "#0f0";
-        pipes.forEach((p) => {
-          ctx.fillRect(p.x, 0, 50, p.topH); // Top
-          ctx.fillRect(
-            p.x,
-            p.topH + p.gap,
-            50,
-            canvas.height - (p.topH + p.gap)
-          ); // Bottom
-        });
-        if (!gameStarted && !gameOver) {
-          ctx.fillStyle = "#fff";
-          ctx.font = "20px Courier New";
-          ctx.textAlign = "center";
-          ctx.fillText(
-            "PRESS SPACE TO START",
-            canvas.width / 2,
-            canvas.height / 2
-          );
-        }
-      }
-
-      function loop() {
-        update();
-        draw();
-        if (!gameOver) {
-          setTimeout(() => requestAnimationFrame(loop), 20);
-        }
-      }
-
-      function endGame() {
-        gameOver = true;
-
-        // Overlay Logic
-        const overlay = document.getElementById("gameOverOverlay");
-        const scoreSpan = document.getElementById("goScore");
-
-        scoreSpan.innerText = score;
-        overlay.style.display = "block";
-
-        fetch("../../index.php?accion=api-puntuacion", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ puntos: score * 100, juego_id: 8 }),
-        })
-          .then((res) => res.json())
-          .then((data) => {
-            setTimeout(() => {
-              if (window.top) window.top.location.reload();
-            }, 2000);
-          })
-          .catch((err) => console.error(err));
-      }
-
-      document.addEventListener("keydown", (e) => {
-        if (e.code === "Space") bird.dy = bird.jump;
-      });
-      document.addEventListener("click", () => (bird.dy = bird.jump));
-      document.addEventListener("keydown", (e) => {
-        if (e.code === "Space") {
-          if (!gameStarted) {
-            gameStarted = true;
-            bird.dy = bird.jump; // Salto inicial opcional
-          } else {
-            bird.dy = bird.jump;
-          }
-        }
-      });
-
-      loop();
-    </script>
+      <nav class="game-controls" aria-label="Controles táctiles">
+        <span class="game-control game-control--empty"></span>
+        <button class="game-control" id="flapButton" type="button" aria-label="Impulsar la nave">↑</button>
+        <span class="game-control game-control--empty"></span>
+      </nav>
+    </main>
+    <script src="../../js/arcade-score.js"></script>
+    <script src="../../js/games/flappy.js"></script>
   </body>
 </html>
